@@ -132,7 +132,7 @@ namespace BankLoanApprovalSystem.Services
                 LoanId = loan.Id,
                 ApproverName = "Admin",
                 Action = "Approved",
-                Comment = "Loan approved.",
+                Comment = "Approved by manager.",
                 CreatedAt = DateTime.UtcNow
             };
 
