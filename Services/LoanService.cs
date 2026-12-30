@@ -123,8 +123,23 @@ namespace BankLoanApprovalSystem.Services
                 return false;
             }
 
+            // 修改贷款状态
             loan.Status = LoanStatus.Approved;
 
+            // 创建审批记录
+            var approvalRecord = new ApprovalRecord
+            {
+                LoanId = loan.Id,
+                ApproverName = "Admin",
+                Action = "Approved",
+                Comment = "Loan approved.",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            // 添加审批记录到贷款对象
+            loan.ApprovalRecords.Add(approvalRecord);
+
+            // 更新贷款
             _loanRepository.Update(loan);
 
             return true;
