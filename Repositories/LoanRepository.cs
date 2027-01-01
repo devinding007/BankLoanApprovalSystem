@@ -87,20 +87,46 @@ namespace BankLoanApprovalSystem.Repositories
         public async Task<PagedResponse<LoanListResponse>> GetPagedAsync(
             int pageNumber,
             int pageSize,
-            LoanStatus? status)
+            LoanStatus? status,
+            string? customerName,
+            decimal? minAmount,
+            decimal? maxAmount)
         {
+            // 1. 创建基础查询
             var query = _context.Loans.AsQueryable();
 
-            // 1. 根据状态筛选
+            // 2. 客户姓名筛选
+            if (!string.IsNullOrWhiteSpace(customerName))
+            {
+                query = query.Where(x =>
+                    x.Customer != null
+                        ? x.Customer.Name.Contains(customerName)
+                        : x.CustomerName.Contains(customerName)
+                );
+            }
+
+            // 3. 贷款状态筛选
             if (status.HasValue)
             {
                 query = query.Where(x => x.Status == status.Value);
             }
 
-            // 2. 查询总记录数
+            // 4. 最低金额筛选
+            if (minAmount.HasValue)
+            {
+                query = query.Where(x => x.Amount >= minAmount.Value);
+            }
+
+            // 5. 最高金额筛选
+            if (maxAmount.HasValue)
+            {
+                query = query.Where(x => x.Amount <= maxAmount.Value);
+            }
+
+            // 6. 获取筛选后的总记录数
             var totalCount = await query.CountAsync();
 
-            // 3. 查询当前页数据
+            // 7. 排序、分页、DTO 投影
             var items = await query
                 .OrderBy(x => x.Id)
                 .Skip((pageNumber - 1) * pageSize)
@@ -108,23 +134,19 @@ namespace BankLoanApprovalSystem.Repositories
                 .Select(x => new LoanListResponse
                 {
                     LoanId = x.Id,
-
                     CustomerName = x.Customer != null
                         ? x.Customer.Name
                         : x.CustomerName,
-
                     Amount = x.Amount,
-
                     Status = x.Status.ToString()
                 })
                 .ToListAsync();
 
-            // 4. 计算总页数
+            // 8. 计算总页数
             var totalPages = (int)Math.Ceiling(
                 (double)totalCount / pageSize
             );
 
-            // 5. 返回分页结果
             return new PagedResponse<LoanListResponse>
             {
                 Items = items,

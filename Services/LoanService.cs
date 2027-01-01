@@ -6,6 +6,7 @@ using BankLoanApprovalSystem.Services.Interfaces;
 using System.Threading.Tasks;
 using BankLoanApprovalSystem.Exceptions;
 using BankLoanApprovalSystem.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace BankLoanApprovalSystem.Services
 {
@@ -140,10 +141,22 @@ namespace BankLoanApprovalSystem.Services
             // 添加审批记录到贷款对象
             loan.ApprovalRecords.Add(approvalRecord);
 
-            // 更新贷款
-            _loanRepository.Update(loan);
+            try
+                {
+                    // 保存数据库
+                    _loanRepository.Update(loan);
 
-            return true;
+                    return true;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    throw new BusinessException(
+                        "This loan has already been processed by another user.",
+                        409
+                    );
+                }
+
+             
         }
 
         // 审批驳回
@@ -170,17 +183,31 @@ namespace BankLoanApprovalSystem.Services
         public async Task<PagedResponse<LoanListResponse>> GetPagedAsync(
             int pageNumber,
             int pageSize,
-            string? status)
+            string? status,
+            string? customerName,
+            decimal? minAmount,
+            decimal? maxAmount)
         {
+            // 1. 检查金额范围
+            if (minAmount.HasValue && maxAmount.HasValue
+                && minAmount.Value > maxAmount.Value)
+            {
+                throw new BusinessException(
+                    "Minimum amount cannot exceed maximum amount.",
+                    400
+                );
+            }
+
+            // 2. 将字符串状态转换为枚举
             LoanStatus? parsedStatus = null;
 
             if (!string.IsNullOrWhiteSpace(status))
             {
                 if (!Enum.TryParse<LoanStatus>(
-                    status,
-                    true,
-                    out var parsed
-                ) || !Enum.IsDefined(typeof(LoanStatus), parsed))
+                        status,
+                        true,
+                        out var parsed)
+                    || !Enum.IsDefined(typeof(LoanStatus), parsed))
                 {
                     throw new BusinessException(
                         "Invalid loan status.",
@@ -191,10 +218,14 @@ namespace BankLoanApprovalSystem.Services
                 parsedStatus = parsed;
             }
 
+            // 3. 调用 Repository 执行查询
             return await _loanRepository.GetPagedAsync(
                 pageNumber,
                 pageSize,
-                parsedStatus
+                parsedStatus,
+                customerName,
+                minAmount,
+                maxAmount
             );
         }
     }

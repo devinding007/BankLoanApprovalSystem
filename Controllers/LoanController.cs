@@ -23,7 +23,10 @@ namespace BankLoanApprovalSystem.Controllers
         public async Task<IActionResult> GetAll(
             int pageNumber = 1,
             int pageSize = 10,
-            string? status = null)
+            string? status = null,
+            string? customerName = null,
+            decimal? minAmount = null,
+            decimal? maxAmount = null)
         {
             if (pageNumber < 1 || pageSize < 1)
             {
@@ -33,7 +36,10 @@ namespace BankLoanApprovalSystem.Controllers
             var loans = await _loanService.GetPagedAsync(
                 pageNumber,
                 pageSize,
-                status
+                status,
+                customerName,
+                minAmount,
+                maxAmount
             );
 
             return Ok(loans);

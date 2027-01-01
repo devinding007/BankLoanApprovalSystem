@@ -28,7 +28,10 @@ namespace BankLoanApprovalSystem.Repositories.Interfaces
         Task<PagedResponse<LoanListResponse>> GetPagedAsync(
             int pageNumber,
             int pageSize,
-            LoanStatus? status
+            LoanStatus? status,
+            string? customerName,
+            decimal? minAmount,
+            decimal? maxAmount
         );
     }
 }

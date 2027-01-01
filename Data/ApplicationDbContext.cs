@@ -25,6 +25,9 @@ namespace BankLoanApprovalSystem.Data
             modelBuilder.Entity<Loan>()
                 .Property(x => x.Status)
                 .HasConversion<string>();
+
+            modelBuilder.Entity<Loan>()
+                .UseXminAsConcurrencyToken();
         }
     }
 }
