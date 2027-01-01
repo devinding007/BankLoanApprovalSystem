@@ -18,3 +18,4 @@ A loan approval management system built with ASP.NET Core and PostgreSQL.
 - Pagination
 - Approval workflow
 - Optimistic concurrency control
+Local developer version: loan approval workflow.
